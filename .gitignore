@@ -1,0 +1,11 @@
+# 依赖
+node_modules/
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 本地调试
+*.log
+.env

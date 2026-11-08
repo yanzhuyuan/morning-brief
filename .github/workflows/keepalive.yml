@@ -1,0 +1,30 @@
+name: 保活
+
+# GitHub 会停用「60 天无提交」仓库里的定时任务。
+# 每月 1 号往 .keepalive 追加一行时间戳，保持仓库活跃。
+on:
+  schedule:
+    - cron: '23 3 1 * *' # 每月 1 号 UTC 03:23（北京 11:23）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  touch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 追加时间戳并提交
+        run: |
+          date -u +"%Y-%m-%dT%H:%M:%SZ" >> .keepalive
+          git config user.name "keepalive-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .keepalive
+          if git diff --cached --quiet; then
+            echo "没有变化，跳过"
+          else
+            git commit -m "chore: keepalive $(date -u +%Y-%m)"
+            git push
+          fi

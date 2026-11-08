@@ -1,0 +1,32 @@
+name: 每日早报
+
+# 每天北京时间 07:00 推送（GitHub 的 cron 用 UTC，23:00 UTC = 次日 07:00 北京）
+# 想改时间：把下面的 0 23 换成对应 UTC。例如北京 6:30 = UTC 22:30 → '30 22 * * *'
+on:
+  schedule:
+    - cron: '0 23 * * *'
+  workflow_dispatch: # 手动跑一次，用来测试
+
+permissions:
+  contents: read
+  issues: read # 读未关闭的 Issue 当待办
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 拼装并推送到 QQ
+        env:
+          QQ_APP_ID: ${{ secrets.QQ_APP_ID }}
+          QQ_APP_SECRET: ${{ secrets.QQ_APP_SECRET }}
+          QQ_OPENID: ${{ secrets.QQ_OPENID }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: node scripts/morning.mjs
