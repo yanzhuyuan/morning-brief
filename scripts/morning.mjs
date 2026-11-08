@@ -162,8 +162,74 @@ function sortTasks(tasks) {
   return [...timed.map((x) => x.t), ...untimed]
 }
 
+// ────────────────────── 待办的日期识别 ──────────────────────
+
+const WEEKDAY_MAP = { 一: 1, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, 日: 0, 天: 0 }
+
+/**
+ * 从待办标题里猜出「哪天要交」——只认两种写法：
+ *   ① 显式日期：11-13 / 11.13 / 11月13日 / 2026-11-13
+ *   ② 周几    ：周五 / 星期五（取今天之后最近的那个，含今天）
+ * 都认不出就返回 null，表示这是「长期待办」，每天都提。
+ */
+function resolveDueDate(title, todayYmd) {
+  const year = todayYmd.slice(0, 4)
+
+  const md = title.match(/(?:(20\d{2})[-./])?(\d{1,2})[-./月](\d{1,2})日?/)
+  if (md) {
+    const y = md[1] ?? year
+    const cand = `${y}-${String(md[2]).padStart(2, '0')}-${String(md[3]).padStart(2, '0')}`
+    if (!Number.isNaN(Date.parse(cand + 'T00:00:00Z'))) {
+      // 没写年份且已经过去很久的，当成明年
+      if (!md[1] && dayDiff(cand, todayYmd) < -30) return `${Number(year) + 1}${cand.slice(4)}`
+      return cand
+    }
+  }
+
+  const wd = title.match(/(?:周|星期)\s*([一二三四五六日天])/)
+  if (wd) {
+    const target = WEEKDAY_MAP[wd[1]]
+    if (target !== undefined) {
+      const base = new Date(todayYmd + 'T00:00:00Z')
+      let delta = (target - base.getUTCDay() + 7) % 7
+      // 刚过去一两天就别滚到下周去了，按「已过期」更贴近真实意图
+      if (delta >= 6) {
+        const prev = delta - 7
+        if (prev >= -2) delta = prev
+      }
+      base.setUTCDate(base.getUTCDate() + delta)
+      return base.toISOString().slice(0, 10)
+    }
+  }
+
+  return null
+}
+
+/** 给待办加「还有几天」标签，太远的先不显示 */
+function annotateTodos(todos, todayYmd) {
+  if (!Array.isArray(todos)) return []
+  const out = []
+  for (const title of todos) {
+    const due = resolveDueDate(title, todayYmd)
+    if (due === null) {
+      out.push(title) // 没有日期：长期待办，天天提
+      continue
+    }
+    const diff = dayDiff(due, todayYmd)
+    if (diff === null) { out.push(title); continue }
+    if (diff > 7) continue // 还早，先不打扰
+    const tag = diff === 0 ? '（今天）' : diff > 0 ? `（${diff}天后）` : `（已过期 ${-diff} 天）`
+    out.push(`${title}${tag}`)
+  }
+  return out
+}
+
 /** 拉 GitHub 未关闭的 Issue 当待办 */
 async function fetchTodos() {
+  // 调试用：--todos="周五交实验|11-20 交材料|天天背单词"（竖线分隔）
+  const mock = process.argv.find((x) => x.startsWith('--todos='))
+  if (mock) return mock.slice('--todos='.length).split('|').map((s) => s.trim()).filter(Boolean)
+
   const token = process.env.GITHUB_TOKEN
   const repo = process.env.REPO
   if (!token || !repo) return null
@@ -251,8 +317,8 @@ function compose() {
     }
   }
 
-  // 待办
-  return { L, todos: fetchTodos() }
+  // 待办在 main 里 await（fetchTodos 是异步的）
+  return { L }
 }
 
 // ────────────────────────────── 发送 ──────────────────────────────
@@ -293,12 +359,14 @@ async function sendQQ(token, openid, content) {
 // ────────────────────────────── 主流程 ──────────────────────────────
 
 async function main() {
-  const { L, todos } = compose()
+  const { L } = compose()
+  const todos = await fetchTodos()
 
-  if (todos !== null && todos.length > 0) {
+  const todoList = annotateTodos(todos, todayInfo().ymd)
+  if (todoList.length > 0) {
     L.push('')
-    L.push(`✅ 待办（${todos.length}）`)
-    for (const t of todos) L.push(`· ${t}`)
+    L.push(`✅ 待办（${todoList.length}）`)
+    for (const t of todoList) L.push(`· ${t}`)
   }
 
   // 鼓励语：同一天永远同一条
