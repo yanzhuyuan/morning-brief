@@ -299,13 +299,16 @@ function compose() {
     L.push('⚠️ 本周计划还没排（plans/ 里没找到今天）')
   }
 
+  // 计划里已经排了六级就不重复列（排程表通常已经把六级塞进具体时段）
+  const planHasCet6 = Boolean(plan && plan.tasks.some((t) => t.includes('六级')))
+
   // 六级
   const examDate = config.cet6?.examDate
   const left = examDate ? dayDiff(examDate, ymd) : null
   if (examDate === ymd) {
     L.push('')
     L.push('🎓 今天就是六级考试，考完再想别的')
-  } else {
+  } else if (!planHasCet6) {
     let cet = null
     try { cet = readJson('data/cet6.json')[ymd] ?? null } catch { cet = null }
     if (cet && left !== null && left >= 0) {

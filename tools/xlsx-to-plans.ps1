@@ -119,6 +119,7 @@ for ($r = $hdrIdx + 1; $r -lt $rows.Count; $r++) {
       $t = $part.Trim()
       if ($t -eq "") { continue }
       if ($t -match '^【课】') { continue }
+      if ($t -match '^[（(].*[）)]$') { continue }   # 纯括号旁注，不是任务
       if ($t -in @("午休", "休", "—", "-", "休息", "午休 ")) { continue }
       $null = $byDate[("{0:D2}.{1:D2}" -f $dc.mm, $dc.dd)].Add("$range $t")
     }
@@ -127,7 +128,7 @@ for ($r = $hdrIdx + 1; $r -lt $rows.Count; $r++) {
 
 $first = $dateCols[0]
 $year = (Get-Date).Year
-$out = @("# 本周排程（$SheetName）", "")
+$out = @("# 本周排程", "")
 foreach ($dc in $dateCols) {
   $key = "{0:D2}.{1:D2}" -f $dc.mm, $dc.dd
   $out += "## $key $($dc.label)"
