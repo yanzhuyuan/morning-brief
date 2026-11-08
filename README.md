@@ -81,7 +81,32 @@
 
 ---
 
-## 六、出问题了
+## 六、每周更新计划（从 Excel 同步）
+
+计划的来源是 `科软考研进度追踪表.xlsx` 里的 **「本周排程」** 工作表。
+
+改完 Excel 后，在电脑上跑一条命令，就能把它转成仓库需要的 `plans/*.md`：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File D:\E\morning-brief\tools\xlsx-to-plans.ps1
+```
+
+它会在 `plans\` 下生成一个以**第一个日期列**命名的 md 文件。然后用命令行推上去：
+
+```powershell
+cd D:\E\morning-brief
+git add -A
+git commit -m "更新本周排程"
+git push
+```
+
+> 注意：这台机器只有 Windows PowerShell 5.1，没有 `pwsh`，所以用 `powershell` 而不是 `pwsh`。
+>
+> 也可以完全跳过脚本——直接在手机 GitHub App 里改 `plans/*.md`，效果一样。
+
+转换规则：脚本只取**带时间段的行**，自动跳过 `【课】`（课程由 `data/schedule.json` 单独提供，避免重复）和 `午休`。
+
+## 七、出问题了
 
 - **没收到**：去仓库 **Actions** 页看最近一次运行，是红的就看日志
 - **收到但没课**：说明 `schedule.json` 里那天没有排课，或已超出第 15 周
