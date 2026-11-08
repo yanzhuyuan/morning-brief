@@ -283,7 +283,8 @@ function compose() {
     L.push('📚 今日课程')
     for (const c of classes) {
       const t = periodStart(c.p, config)
-      L.push(`· ${c.p}节${t ? ` ${t}` : ''} ${shortCourse(c.c)} @${shortRoom(c.r)}`)
+      const room = shortRoom(c.r)
+      L.push(`· ${c.p}节${t ? ` ${t}` : ''} ${shortCourse(c.c)}${room ? ` @${room}` : '（教室待确认）'}`)
     }
   }
 
