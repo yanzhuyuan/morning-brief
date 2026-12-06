@@ -1,6 +1,6 @@
 # 每日早报 · 手机端操作手册
 
-每天早上 7:00，QQ 上收到一条消息：今天的课 + 今天的科软任务 + 今天的六级任务 + 待办 + 一句鼓励。
+每天北京时间早上 7:30 定时生成一条 QQ 早报，汇总当天的课程、科软任务、六级任务、待办，再附上一句鼓励。
 
 云端跑在 GitHub Actions 上，**电脑关机也照发**。
 
@@ -48,14 +48,17 @@
 
 ## 三、改推送时间
 
-手机上编辑 `data/config.json`，改这两个字段：
+在 `.github/workflows/morning.yml` 里修改 `schedule` 下的 `cron`。当前的 `30 7 * * *` 配合 `Asia/Shanghai` 时区，表示每天北京时间 7:30 触发。GitHub Actions 的定时触发可能延迟，消息会在工作流运行后发出。
 
-```json
-"pushHour": 7,
-"pushMinute": 0
+定时工作流只在仓库默认分支运行，所以需要先将修改合并到默认分支（本仓库为 `main`）才会生效。`data/config.json` 不控制触发时间，原来的 `pushHour`、`pushMinute` 未被脚本使用，已移除。
+
+如果 GitHub 的定时触发经常延迟，可以让一台常在线的机器在北京时间 7:30 调用这个工作流：
+
+```sh
+gh workflow run morning.yml --repo yanzhuyuan/morning-brief --ref main
 ```
 
-注意是**北京时间**，脚本内部已处理时区，你写 7 就是早上 7 点。
+调度器里的 `gh` 需要能触发本仓库的 Actions。使用细粒度令牌时，只需为本仓库授予 `Actions: write`，并将令牌存入调度器的密钥配置。QQ 凭证继续由 GitHub Actions 的 Secrets 提供。启用外部调度时，在仓库 **Settings → Secrets and variables → Actions → Variables** 添加 `MORNING_BRIEF_USE_EXTERNAL_SCHEDULER` 并设为 `true`，避免两边重复推送。
 
 ---
 
@@ -72,7 +75,7 @@
 | 路径 | 作用 | 谁维护 |
 |---|---|---|
 | `plans/` | 周计划，一周一个文件 | **你**（手机改） |
-| `data/config.json` | 推送时间、节次时间表 | 你/我 |
+| `data/config.json` | 节次时间表和考试日期等设置 | 你/我 |
 | `data/quotes.json` | 鼓励语库 | 你/我 |
 | `data/cet6.json` | 六级 35 天逐日任务 | 我（一次性） |
 | `data/schedule.json` | 课表，按日期 | 我（来自截图） |

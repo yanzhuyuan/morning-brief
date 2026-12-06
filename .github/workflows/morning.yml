@@ -1,11 +1,11 @@
 name: 每日早报
 
-# GitHub 的 cron 不保证准时，实测会晚 3 小时以上。
-# 所以故意提前到 UTC 19:00（北京 03:00），让它迟到后正好落在起床前后。
 on:
   schedule:
-    - cron: '0 19 * * *'
-  workflow_dispatch: # 手动跑一次，用来测试
+    # 每天北京时间 07:30；GitHub Actions 定时触发可能延迟。
+    - cron: '30 7 * * *'
+      timezone: 'Asia/Shanghai'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   send:
+    if: github.event_name != 'schedule' || vars.MORNING_BRIEF_USE_EXTERNAL_SCHEDULER != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
